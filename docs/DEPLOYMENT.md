@@ -42,7 +42,9 @@ license, docs, and declared runtime assets, and must exclude `src/`, `test/`, `.
 
 ## npm deploy (after git)
 1. **Auth**: `npm login` (or `npm whoami` to confirm) — user runs this (interactive). For CI,
-   an `NPM_TOKEN` + `npm publish` step.
+   `.github/workflows/release.yml` publishes through npm trusted publishing (OIDC), so no
+   `NPM_TOKEN` secret is needed. The package's Trusted Publisher on npmjs.com must name
+   GitHub Actions, user `magicpro97`, repo `vibeflow`, workflow `release.yml`.
 2. **Dry-run once more**: `npm publish --dry-run` — inspect the current size and contents.
 3. **Build is automatic**: `prepublishOnly` runs `bun run build` → `dist/cli.js`. Ensure `dist/` is
    NOT gitignored away from the publish (it's in `files`; npm builds it fresh via prepublishOnly,
