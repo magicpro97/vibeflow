@@ -15,11 +15,14 @@ name: Release
 #   - windows-owned-process (windows-latest): proves native PID, Job Object,
 #     release, and orphan handling against the exact merge SHA.
 #   - release-prerequisites: requires both gates before exposing publish inputs.
-#   - publish (github-hosted): `npm publish --provenance` requires a github-hosted
-#     runner (sigstore rejects "self-hosted"). Downloads dist/ and publishes.
+#   - publish (github-hosted): publishes through npm trusted publishing (OIDC).
+#     Trusted publishing and provenance both require a github-hosted runner.
+#     Downloads dist/ and publishes.
 #
 # Requires:
-#   - Repository secret NPM_TOKEN (npm automation/granular token with 2FA bypass).
+#   - A Trusted Publisher configured for @magicpro97/vibeflow on npmjs.com
+#     (GitHub Actions, user magicpro97, repo vibeflow, workflow release.yml).
+#     No NPM_TOKEN secret is used.
 #   - PR merged with label `autorelease:pending` (added/removed by release-please bot).
 on:
   pull_request:
@@ -158,10 +161,15 @@ jobs:
         with:
           clean: true
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.merge_commit_sha || github.sha }}
+      # No registry-url: setup-node would write an .npmrc that reads NODE_AUTH_TOKEN,
+      # and trusted publishing needs no token. npm's default registry is npmjs.org.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing (OIDC) needs npm >= 11.5.1; Node 22 bundles npm 10.
+      - name: Upgrade npm for trusted publishing
+        run: npm install --global npm@^11.5.1
 
       - name: Download dist from verify job
         uses: actions/download-artifact@v4
@@ -172,10 +180,9 @@ jobs:
         # dist/ is already built + verified by the `verify` job and downloaded
         # above, so skip lifecycle scripts (prepublishOnly runs `bun run build`,
         # and bun is not installed on this github-hosted runner). --ignore-scripts
-        # publishes the prebuilt artifact as-is.
+        # publishes the prebuilt artifact as-is. Auth comes from the job's OIDC
+        # token (permissions: id-token: write) via npm trusted publishing.
         run: npm publish --provenance --access public --ignore-scripts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Tag the release
         run: |
