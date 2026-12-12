@@ -7,6 +7,7 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -1868,33 +1869,27 @@ describe("commands.skills subcommand branches", () => {
   test("skills: migrate surfaces per-entry errors and returns 1 (line 311, 320)", async () => {
     const { sharedCatalogDir } = require("../src/skills/catalog.js");
     const catalog = sharedCatalogDir();
-    // Pre-create the destination as read-only so the internal cpSync fails,
-    // landing in migrateToSharedCatalog's error branch for this entry.
+    // Pre-create the destination so migrate takes the collision path, and put a
+    // regular file where the collision backup directory must go. The backup
+    // mkdir then fails with EEXIST/ENOTDIR for every user, including root (which
+    // bypasses mode bits), landing in migrateToSharedCatalog's error branch.
     mkdirSync(join(catalog, "err-skill"), { recursive: true });
-    if (process.platform === "win32") {
-      // On Windows, chmod doesn't prevent writes to a directory.
-      // Prevent writes via icacls (file owner can always change perms).
-      const { execSync } = await import("node:child_process");
-      execSync(`icacls "${catalog}" /deny "%USERNAME%":W`, { stdio: "pipe" });
-    } else {
-      const { chmodSync } = await import("node:fs");
-      chmodSync(catalog, 0o500);
-    }
-    mkdirSync(join(dir, ".vibeflow", "skills", "err-skill"), { recursive: true });
-    writeFileSync(
-      join(dir, ".vibeflow", "skills", "err-skill", "SKILL.md"),
-      "---\nname: err-skill\ndescription: will fail to migrate.\n---\n\n# Fail\n",
-    );
+    const backupBlocker = join(catalog, ".backup");
+    const parkedBackups = join(catalog, ".backup-parked-by-migrate-error-test");
+    const hadBackups = existsSync(backupBlocker);
+    if (hadBackups) renameSync(backupBlocker, parkedBackups);
     try {
+      writeFileSync(backupBlocker, "not a directory\n");
+      mkdirSync(join(dir, ".vibeflow", "skills", "err-skill"), { recursive: true });
+      writeFileSync(
+        join(dir, ".vibeflow", "skills", "err-skill", "SKILL.md"),
+        "---\nname: err-skill\ndescription: will fail to migrate.\n---\n\n# Fail\n",
+      );
       expect(await skills("migrate", [])).toBe(1);
+      expect(existsSync(join(dir, ".vibeflow", "skills", "err-skill", "SKILL.md"))).toBe(true);
     } finally {
-      if (process.platform === "win32") {
-        const { execSync } = await import("node:child_process");
-        execSync(`icacls "${catalog}" /remove:d "%USERNAME%"`, { stdio: "pipe" });
-      } else {
-        const { chmodSync } = await import("node:fs");
-        chmodSync(catalog, 0o755);
-      }
+      rmSync(backupBlocker, { force: true });
+      if (hadBackups) renameSync(parkedBackups, backupBlocker);
       rmSync(join(catalog, "err-skill"), { recursive: true, force: true });
     }
   });
@@ -1905,7 +1900,7 @@ describe("commands.skills subcommand branches", () => {
   });
 
   test("skills: sync with read-only mirror returns 1 (line 1830-1832)", async () => {
-    // Create a valid skill, then chmod a mirror dir to read-only
+    // Create a valid skill, then make its mirror path unwritable
     // so the sync fs ops fail → result.ok=false.
     const dir = freshDir("vf-skills-sync-fail-");
     const origCwd = process.cwd();
@@ -1932,23 +1927,12 @@ describe("commands.skills subcommand branches", () => {
           "",
         ].join("\n"),
       );
-      // Pre-create a mirror dir and make it read-only
-      const mirrorDir = join(dir, ".github", "skills");
-      mkdirSync(mirrorDir, { recursive: true });
-      const { chmodSync } = await import("node:fs");
-      chmodSync(mirrorDir, 0o500);
-      try {
-        // Try to sync — the mkdirSync inside the loop should fail
-        // (or rmSync should fail) → result.ok=false → exit 1
-        const code = await skills("sync", []);
-        expect(code).toBe(1);
-      } finally {
-        try {
-          chmodSync(mirrorDir, 0o755);
-        } catch {
-          /* ignore */
-        }
-      }
+      // Put a regular file where the mirror's parent directory must go. The
+      // mirror mkdir inside the loop fails with ENOTDIR for every user,
+      // including root (which bypasses mode bits) → result.ok=false → exit 1.
+      writeFileSync(join(dir, ".github"), "not a directory\n");
+      const code = await skills("sync", []);
+      expect(code).toBe(1);
     } finally {
       process.chdir(origCwd);
       rmSync(dir, { recursive: true, force: true });
