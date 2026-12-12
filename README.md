@@ -190,7 +190,7 @@ bun run check     # typecheck + lint + file-size + waiver + test + coverage
 bun run build     # bundle to dist/cli.js (Node-compatible, with shebang)
 ```
 
-A `v*` git tag triggers the npm publish workflow (requires the `NPM_TOKEN` secret).
+Merging a release-please Release PR runs `.github/workflows/release.yml`, which publishes to npm through trusted publishing (OIDC, no `NPM_TOKEN` secret).
 
 ## Core idea
 
