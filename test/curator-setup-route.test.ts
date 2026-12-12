@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   CURATOR_SETUP_CONFIRMATION,
   CURATOR_SETUP_PREVIEW_MAX_BYTES,
@@ -79,9 +82,20 @@ function apply(h: Harness, repo: string, previewId: string, currentHash: string)
 
 describe("previewCuratorSetup — read-only, exact diff #693", () => {
   test("default dependency fallbacks handle missing/read-only target", () => {
-    const d = curatorSetupDeps();
-    expect(d.read("/definitely/missing/repo", TARGET)).toBe("");
-    expect(d.write("/definitely/missing/repo", TARGET, "x")).toBe(false);
+    // A regular file stands where the repo directory should be, so the target
+    // is missing and cannot be created for every user, including root (which
+    // could otherwise create an absolute path such as /definitely/missing).
+    const root = mkdtempSync(join(tmpdir(), "vf-curator-deps-"));
+    const repo = join(root, "repo-is-a-file");
+    try {
+      writeFileSync(repo, "not a directory\n");
+      const d = curatorSetupDeps();
+      expect(d.read(repo, TARGET)).toBe("");
+      expect(d.write(repo, TARGET, "x")).toBe(false);
+      expect(readFileSync(repo, "utf8")).toBe("not a directory\n");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("invalid Request JSON returns 400", async () => {
