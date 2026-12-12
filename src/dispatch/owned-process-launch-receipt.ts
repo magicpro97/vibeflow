@@ -9,10 +9,13 @@ import {
   isOwnedProcessIgnorableStreamErrorCode,
   isOwnedProcessQuiescenceScope,
 } from "./owned-process-contract.js";
+import { isOwnedProcessTransientFsError } from "./owned-process-transient-fs.js";
 
 interface OwnedSupervisorReceiptRuntime {
   now: () => number;
   readFileSync: typeof readFileSync;
+  /** Defaults to process.platform; transient read errors are retried only on Windows. */
+  platform?: string;
 }
 
 type SupervisorLaunchReceipt = OwnedSupervisorLaunchReceiptV1;
@@ -92,8 +95,16 @@ export function waitForOwnedSupervisorReceipt(
     } catch (error) {
       const code =
         error && typeof error === "object" ? (error as NodeJS.ErrnoException).code : null;
-      if (code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
-      lastRead = code === "ENOENT" ? "receipt file absent" : "receipt file incomplete";
+      // A Windows read can lose the race with the supervisor's rename (EPERM/EACCES/EBUSY);
+      // the deadline still bounds a permission error that never clears.
+      const transient = isOwnedProcessTransientFsError(code, runtime.platform ?? process.platform);
+      if (code !== "ENOENT" && !transient && !(error instanceof SyntaxError)) throw error;
+      lastRead =
+        code === "ENOENT"
+          ? "receipt file absent"
+          : transient
+            ? `receipt file busy (${code})`
+            : "receipt file incomplete";
     }
     Atomics.wait(
       new Int32Array(new SharedArrayBuffer(4)),

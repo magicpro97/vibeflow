@@ -301,9 +301,15 @@ export const OWNED_PROCESS_TIMING_MS = Object.freeze({
   // Parent deadline for the supervisor's cli_pid receipt: it must strictly
   // cover the supervisor's worst path before it can write that receipt
   // (bindAck round trip + CLI spawn + WINDOWS_COLD_START start-identity probe +
-  // write), so a slow-but-alive probe never trips a false receipt timeout
-  // (issue #846: loaded windows runners outran the old fixed 12s budget).
+  // write, which may retry for FS_RETRY_BUDGET on Windows), so a slow-but-alive
+  // probe never trips a false receipt timeout (issue #846: loaded windows
+  // runners outran the old fixed 12s budget).
   CLI_RECEIPT_TIMEOUT: PROCESS_START_IDENTITY_PROBE_TIMEOUT_MS.WINDOWS_COLD_START + 8_000,
+  // Bounded Windows retry of a transient error on the handoff files (owned-process-transient-fs).
+  // Only the cli_pid write can lose a race (the first receipt renames onto no file); it leaves
+  // CLI_RECEIPT_TIMEOUT 6s beyond WINDOWS_COLD_START + this budget for the bind ack and spawn.
+  FS_RETRY_BUDGET: 2_000,
+  FS_RETRY_POLL: 10,
   OUTPUT_DRAIN_PROOF_TIMEOUT: 30_000,
   IDENTITY_SETTLE_POLL: 10,
   PARENT_REAP_HOLD_TICK: 1_000,

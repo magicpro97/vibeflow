@@ -26,6 +26,10 @@ import type { OwnedProcessController } from "./owned-process-runtime.js";
 import { OWNED_PROCESS_START_IDENTITY_SCRIPT } from "./owned-process-start-identity-script.js";
 import { watchOwnedSupervisorExit } from "./owned-process-status.js";
 import { spawnOwnedSupervisorChild } from "./owned-process-supervisor-child.js";
+import {
+  OWNED_PROCESS_TRANSIENT_FS_ERROR_CODE,
+  OWNED_SUPERVISOR_FS_SCRIPT,
+} from "./owned-process-transient-fs.js";
 import { OWNED_WINDOWS_JOB_SCRIPT } from "./owned-process-windows-job-script.js";
 import type { EngineProcess, EngineProcessSpawnOptions } from "./session-types.js";
 export {
@@ -45,17 +49,14 @@ const ENV = ${JSON.stringify(OWNED_PROCESS_ENV)};
 const EXIT_CODE = ${JSON.stringify(OWNED_PROCESS_EXIT_CODE)};
 const IGNORABLE_STREAM_ERROR_CODE = ${JSON.stringify(OWNED_PROCESS_IGNORABLE_STREAM_ERROR_CODE)};
 const TIMING_MS = ${JSON.stringify(OWNED_PROCESS_TIMING_MS)};
+const TRANSIENT_FS_ERROR_CODE = ${JSON.stringify(OWNED_PROCESS_TRANSIENT_FS_ERROR_CODE)};
 const WINDOWS_QUERY_STATUS = ${JSON.stringify(OWNED_WINDOWS_QUERY_STATUS)};
 ${OWNED_WINDOWS_JOB_SCRIPT}
 const argv = JSON.parse(Buffer.from(process.env[ENV.ARGV_BASE64] || "", "base64").toString("utf8"));
 const bindAck = process.env[ENV.BIND_ACK];
 const receipt = process.env[ENV.RECEIPT];
 const status = process.env[ENV.STATUS];
-const write = (path, value) => {
-  const temp = path + ".tmp";
-  fs.writeFileSync(temp, JSON.stringify(value) + "\n", { mode: 0o600 });
-  fs.renameSync(temp, path);
-};
+${OWNED_SUPERVISOR_FS_SCRIPT}
 let cliStarted = false;
 let failed = false;
 let parentReapHold = null;
@@ -126,29 +127,7 @@ const processGroupId = (pid) => {
 };
 const windowsJob = initializeWindowsJob();
 write(receipt, { [RECEIPT_KEY.SUPERVISOR_PID]: process.pid, [RECEIPT_KEY.CONTAINMENT]: windowsJob ? QUIESCENCE_SCOPE.WINDOWS_JOB : QUIESCENCE_SCOPE.POSIX_PROCESS_GROUP });
-const waitForBindAck = () =>
-  new Promise((resolve, reject) => {
-    const deadline = Date.now() + TIMING_MS.SUPERVISOR_BOOT;
-    const read = () => {
-      try {
-        const parsed = JSON.parse(fs.readFileSync(bindAck, "utf8"));
-        if (!parsed || parsed[RECEIPT_KEY.PHASE] !== RECEIPT_PHASE.BIND_ACK) throw new Error("owned supervisor bind ack invalid");
-        resolve();
-        return;
-      } catch (error) {
-        if (error && error.code !== "ENOENT" && !String(error.message || error).includes("Unexpected end of JSON input")) {
-          reject(error);
-          return;
-        }
-      }
-      if (Date.now() >= deadline) {
-        reject(new Error("owned supervisor bind ack timed out"));
-        return;
-      }
-      setTimeout(read, TIMING_MS.BIND_ACK_POLL);
-    };
-    read();
-  });
+const waitForBindAck = () => waitForBindAckAt(bindAck);
 waitForBindAck()
   .then(() => {
     const childEnv = { ...process.env };
