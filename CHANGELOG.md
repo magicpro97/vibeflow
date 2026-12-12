@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.24.2](https://github.com/magicpro97/vibeflow/compare/v0.24.1...v0.24.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **authority:** recover legacy orphaned activation state ([#856](https://github.com/magicpro97/vibeflow/issues/856)) ([f1ec374](https://github.com/magicpro97/vibeflow/commit/f1ec374a2f281dd7776b2c255af602aac891f4d3))
+
+
+### Continuous Integration
+
+* **release:** publish to npm through trusted publishing ([#862](https://github.com/magicpro97/vibeflow/issues/862)) ([85d8389](https://github.com/magicpro97/vibeflow/commit/85d8389252d76836a23fe534815899960ddeec2f))
+
 ## [0.24.1](https://github.com/magicpro97/vibeflow/compare/v0.24.0...v0.24.1) (2026-11-27)
 
 
