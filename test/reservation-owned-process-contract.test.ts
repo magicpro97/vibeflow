@@ -64,6 +64,7 @@ import {
   OwnedProcessRecordStore,
   buildOwnedProcessRecord,
 } from "../src/dispatch/owned-process-record.js";
+import { OWNED_PROCESS_TRANSIENT_FS_ERROR_CODE } from "../src/dispatch/owned-process-transient-fs.js";
 import { canonicalJsonBytes } from "../src/durability/index.js";
 import {
   PROCESS_START_IDENTITY_CONTRACT,
@@ -225,6 +226,7 @@ describe("owned process protocol contract", () => {
       ["EXIT_CODE", OWNED_PROCESS_EXIT_CODE],
       ["IGNORABLE_STREAM_ERROR_CODE", OWNED_PROCESS_IGNORABLE_STREAM_ERROR_CODE],
       ["TIMING_MS", OWNED_PROCESS_TIMING_MS],
+      ["TRANSIENT_FS_ERROR_CODE", OWNED_PROCESS_TRANSIENT_FS_ERROR_CODE],
       ["WINDOWS_QUERY_STATUS", OWNED_WINDOWS_QUERY_STATUS],
       ["WINDOWS_JOB", OWNED_WINDOWS_JOB],
       ["WINDOWS_LIMIT", OWNED_WINDOWS_LIMIT],

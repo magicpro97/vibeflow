@@ -66,7 +66,11 @@ describe("bridge dispatch runs a quoted command string on Windows (#805)", () =>
           base,
           onStderrChunk: (chunk) => stderr.push(chunk),
         });
-        expect(result.ok).toBe(true);
+        // On failure, print the supervisor's stderr and reason, not just `false`: the flake this
+        // guards (a lost Windows rename race) is only visible there.
+        expect({ ok: result.ok, reason: result.reason, stderr: stderr.join("") }).toMatchObject({
+          ok: true,
+        });
         expect(result.raw).toContain("BRIDGE-OK");
         expect(stderr.join("")).toContain("BRIDGE-STDERR");
       } finally {
@@ -131,7 +135,11 @@ describe("bridge dispatch runs a quoted command string on Windows (#805)", () =>
           onStderrChunk: (chunk) => stderr.push(chunk),
         });
         expect(result.raw).toContain(SHIM_MARKER);
-        expect(result.ok).toBe(true);
+        // On failure, print the supervisor's stderr and reason, not just `false`: the flake this
+        // guards (a lost Windows rename race) is only visible there.
+        expect({ ok: result.ok, reason: result.reason, stderr: stderr.join("") }).toMatchObject({
+          ok: true,
+        });
       } finally {
         restorePath();
         rmSync(dir, { recursive: true, force: true });
@@ -175,7 +183,11 @@ describe("bridge dispatch runs a quoted command string on Windows (#805)", () =>
           base,
           onStderrChunk: (chunk) => stderr.push(chunk),
         });
-        expect(result.ok).toBe(true);
+        // On failure, print the supervisor's stderr and reason, not just `false`: the flake this
+        // guards (a lost Windows rename race) is only visible there.
+        expect({ ok: result.ok, reason: result.reason, stderr: stderr.join("") }).toMatchObject({
+          ok: true,
+        });
         expect(result.raw).toContain(SHIM_MARKER);
         expect(result.raw).toContain(`${SHIM_ARGUMENT_MARKER}[arg with space]`);
       } finally {
