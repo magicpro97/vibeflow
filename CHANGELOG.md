@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.3](https://github.com/magicpro97/vibeflow/compare/v0.24.2...v0.24.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **dispatch:** retry the owned supervisor file handoff on Windows ([a040096](https://github.com/magicpro97/vibeflow/commit/a04009631a8cf9e42066001b577abef900fd8180))
+* **dispatch:** retry the owned supervisor file handoff on Windows ([7986121](https://github.com/magicpro97/vibeflow/commit/79861218d707ba686973dd29d6cb71c7fa7d612f))
+
 ## [0.24.2](https://github.com/magicpro97/vibeflow/compare/v0.24.1...v0.24.2) (2026-12-12)
 
 
