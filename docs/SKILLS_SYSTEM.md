@@ -76,6 +76,13 @@ VibeFlow validates skills against the official Agent Skills spec
   flagged (Anthropic's own `skill-creator` ships `agents/` and `eval-viewer/`).
 - Body must be actionable (>= 50 chars, not a TODO placeholder).
 
+By default `vf skills validate` checks only canonical skills under `.vibeflow/skills/`.
+Pass `--include-mirrors` to also validate `.kiro/skills` and the engine mirror
+roots (`.claude/skills`, `.agents/skills`, `.github/skills`, `.opencode/skills`).
+For a mirror-only repository (for example, committed skills under `.agents/skills`
+with an intentionally empty `.vibeflow/skills/`), run `vf skills validate --include-mirrors`.
+Without canonical skills or mirrors, validation fails closed and exits 1.
+
 
 ## Skill metadata
 

@@ -1,7 +1,7 @@
 import { c } from "../commands/_shared.js";
 
 export const skillsCommandHelp = () =>
-  `${c.bold("vf skills")} ${c.dim("[list | search <term> | resolve | validate | sync | verify-sync | verify-freshness | verify-lock | import | init <name> | draft <name> | crystallize <run-id> | curator scan [--scope=local|repo] | eval <skill-dir> | update-dependent <canonical-skill> | semantic-filter [--max-reviews N] [--reviewer ID] | registry <add|list|update|install|release-propose|release>]")}
+  `${c.bold("vf skills")} ${c.dim("[list | search <term> | resolve | validate [--include-mirrors] | sync | verify-sync | verify-freshness | verify-lock | import | init <name> | draft <name> | crystallize <run-id> | curator scan [--scope=local|repo] | eval <skill-dir> | update-dependent <canonical-skill> | semantic-filter [--max-reviews N] [--reviewer ID] | registry <add|list|update|install|release-propose|release>]")}
 Inspect locally discovered skills, validate the store, sync to engine mirrors,
 import external skills, capture new skills from real work, manage remote
 skill registries via git-backed lock files, and run skill trigger/task evals.
@@ -10,7 +10,10 @@ ${c.bold("Subcommands:")}
   list                       list discovered skills (default)
   search <term>              rank skills matching a task description
   resolve                    report which skill needs are satisfied locally vs. on demand
-  validate                   validate skill format per Anthropic standard (errors, warnings)
+  validate [--include-mirrors]
+                             validate skill format per Anthropic standard (errors, warnings);
+                             --include-mirrors also validates .kiro/skills and the engine mirror
+                             roots (.claude/skills, .agents/skills, .github/skills, .opencode/skills)
   sync [--mode pointer|full] [--engine <name>] [--skill <name>] [--from-registry]
                              sync .vibeflow/skills → engine mirror (--engine/--skill can repeat; default engine: copilot)
   verify-sync [--engine <name>] [--from-registry]
@@ -59,6 +62,7 @@ ${c.bold("Examples:")}
   vf skills list
   vf skills search "read a pdf"
   vf skills validate
+  vf skills validate --include-mirrors
   vf skills sync --mode pointer
   vf skills sync --mode pointer --engine codex --skill typed-protocol-contracts
   vf skills draft fix-flaky-db-test

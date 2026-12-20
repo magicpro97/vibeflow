@@ -1,3 +1,4 @@
+import { readdirSync, statSync } from "node:fs";
 import { enrichFreshness, verifyFreshnessCommand } from "../skills/anchor-freshness.js";
 import { handleCuratorSubcommand } from "../skills/curator-scan.js";
 import { showSkill } from "../skills/lifecycle.js";
@@ -7,7 +8,10 @@ import {
   handleSkillsVerifySyncSubcommand,
 } from "../skills/sync-command.js";
 import {
+  CANONICAL_SKILL_ROOTS,
   CTX_DIR,
+  MIRROR_SKILL_ROOTS,
+  SKILL_MIRRORS,
   c,
   crystallize,
   cwd,
@@ -58,6 +62,19 @@ import {
 } from "./_shared.js";
 import { handleDraftSkill } from "./skills-draft.js";
 
+export function countSkillDirs(repo: string, root: string): number {
+  const base = join(repo, root);
+  if (!existsSync(base)) return 0;
+  return readdirSync(base).filter((entry) => {
+    const dir = join(base, entry);
+    try {
+      return statSync(dir).isDirectory() && existsSync(join(dir, "SKILL.md"));
+    } catch {
+      return false;
+    }
+  }).length;
+}
+
 export async function skills(sub: string | undefined, rest: string[] = []): Promise<number> {
   const repo = cwd();
   const found = discoverSkills(repo);
@@ -84,11 +101,26 @@ export async function skills(sub: string | undefined, rest: string[] = []): Prom
       return 0;
     }
     if (result.skills.length === 0) {
-      out(
-        "vf",
-        c.red("✗ no skills found — run `vf skills sync` or add skills under .vibeflow/skills/"),
-        { level: "error" },
-      );
+      const searched = includeMirrors
+        ? [...CANONICAL_SKILL_ROOTS, ...MIRROR_SKILL_ROOTS]
+        : CANONICAL_SKILL_ROOTS;
+      const lines = [c.red(`✗ no skills found under ${searched.join(", ")}`)];
+      if (!includeMirrors) {
+        let foundMirrorSkills = false;
+        for (const root of MIRROR_SKILL_ROOTS) {
+          const count = countSkillDirs(repo, root);
+          if (count > 0) {
+            foundMirrorSkills = true;
+            const label = SKILL_MIRRORS.includes(root) ? " (engine mirrors)" : "";
+            lines.push(c.dim(`  found ${count} skill(s) under ${root}${label}`));
+          }
+        }
+        if (foundMirrorSkills) {
+          lines.push(c.dim("  mirror-only repo: run `vf skills validate --include-mirrors`"));
+        }
+        lines.push(c.dim(`  or add canonical skills under ${CANONICAL_SKILL_ROOTS[0]}/`));
+      }
+      out("vf", lines.join("\n"), { level: "error" });
     } else {
       out("vf", c.red(`✗ ${result.errors.length} validation error(s)`), { level: "error" });
     }

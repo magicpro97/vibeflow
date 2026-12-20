@@ -364,6 +364,7 @@ vf skills list           # skills discovered under .vibeflow/.claude/.agents/.gi
 vf skills search xlsx    # rank local skills against a term
 vf skills resolve        # derive NEEDS from the scan + intake; show satisfied vs missing
 vf skills validate       # validate every canonical skill against the Anthropic standard
+vf skills validate --include-mirrors  # also validate .kiro/skills and engine mirror roots (mirror-only repos)
 vf skills sync           # regenerate engine mirrors from .vibeflow/skills/ (default: pointer)
 vf skills verify-sync    # check each mirror has a SKILL.md for every canonical skill
 ```
