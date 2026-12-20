@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.24.3](https://github.com/magicpro97/vibeflow/compare/v0.24.2...v0.24.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **dispatch:** retry the owned supervisor file handoff on Windows ([a040096](https://github.com/magicpro97/vibeflow/commit/a04009631a8cf9e42066001b577abef900fd8180))
+* **dispatch:** retry the owned supervisor file handoff on Windows ([7986121](https://github.com/magicpro97/vibeflow/commit/79861218d707ba686973dd29d6cb71c7fa7d612f))
+* **skills:** make mirror-only validate hint accurate ([69ccd64](https://github.com/magicpro97/vibeflow/commit/69ccd642ab91ebd39280140dd81420823325772c))
+* **skills:** make mirror-only validate hint accurate ([c2935be](https://github.com/magicpro97/vibeflow/commit/c2935be8d9da78641ef38b27219f0fb253dd4941))
+* **skills:** refine mirror validation inventory and labels ([554cba8](https://github.com/magicpro97/vibeflow/commit/554cba84f428c11c1a698201dee50438ade315bb))
+
+
+### Tests
+
+* **skills:** harden mirror validation tests for windows and docs ([9dfbeaf](https://github.com/magicpro97/vibeflow/commit/9dfbeaf36abb930de0f022463dd7a683f509b924))
+
 ## [0.24.2](https://github.com/magicpro97/vibeflow/compare/v0.24.1...v0.24.2) (2026-12-12)
 
 
