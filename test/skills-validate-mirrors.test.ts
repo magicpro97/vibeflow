@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { skills } from "../src/commands.js";
+import { countSkillDirs } from "../src/commands/skills.js";
 import { CTX_DIR } from "../src/core.js";
 import { skillsCommandHelp } from "../src/help/skills-command-help.js";
 import { SKILL_MIRRORS } from "../src/workflow-artifacts.js";
@@ -174,6 +175,56 @@ describe("vf skills validate mirror-only repos", () => {
       const rc = await skills("validate", ["--include-mirrors"]);
       expect(rc).toBe(0);
       expect(capture.output()).toContain(`${SKILL_MIRRORS.length + 1} skill(s) valid`);
+    } finally {
+      capture.restore();
+    }
+  });
+
+  test("counts only directories containing SKILL.md as mirror skills", async () => {
+    const repo = tempRepo();
+    mkdirSync(join(repo, CTX_DIR, "skills"), { recursive: true });
+    mkdirSync(join(repo, ".agents", "skills", "notaskill"), { recursive: true });
+
+    const defaultCapture = captureConsole();
+    try {
+      expect(await skills("validate", [])).toBe(1);
+      const output = defaultCapture.output();
+      expect(output).not.toContain("found 1 skill(s)");
+      expect(output).not.toContain("--include-mirrors");
+    } finally {
+      defaultCapture.restore();
+    }
+
+    const mirrorCapture = captureConsole();
+    try {
+      expect(await skills("validate", ["--include-mirrors"])).toBe(1);
+      expect(mirrorCapture.output()).toContain("missing SKILL.md");
+    } finally {
+      mirrorCapture.restore();
+    }
+  });
+
+  test("tolerates a broken mirror entry when counting skills", () => {
+    const repo = tempRepo();
+    mkdirSync(join(repo, ".agents", "skills"), { recursive: true });
+    symlinkSync(join(repo, "missing-target"), join(repo, ".agents", "skills", "dangling"));
+
+    expect(countSkillDirs(repo, ".agents/skills")).toBe(0);
+  });
+
+  test("does not label .kiro/skills as an engine mirror", async () => {
+    const repo = tempRepo();
+    mkdirSync(join(repo, CTX_DIR, "skills"), { recursive: true });
+    writeSkill(join(repo, ".kiro", "skills"), "kiro-skill");
+
+    const capture = captureConsole();
+    try {
+      expect(await skills("validate", [])).toBe(1);
+      const output = capture.output();
+      expect(output).toContain("found 1 skill(s) under .kiro/skills");
+      expect(output).toContain("vf skills validate --include-mirrors");
+      const kiroLine = output.split("\n").find((line) => line.includes("under .kiro/skills"));
+      expect(kiroLine).not.toContain("(engine mirrors)");
     } finally {
       capture.restore();
     }

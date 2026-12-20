@@ -11,6 +11,7 @@ import {
   CANONICAL_SKILL_ROOTS,
   CTX_DIR,
   MIRROR_SKILL_ROOTS,
+  SKILL_MIRRORS,
   c,
   crystallize,
   cwd,
@@ -61,10 +62,17 @@ import {
 } from "./_shared.js";
 import { handleDraftSkill } from "./skills-draft.js";
 
-function countSkillDirs(repo: string, root: string): number {
+export function countSkillDirs(repo: string, root: string): number {
   const base = join(repo, root);
   if (!existsSync(base)) return 0;
-  return readdirSync(base).filter((entry) => statSync(join(base, entry)).isDirectory()).length;
+  return readdirSync(base).filter((entry) => {
+    const dir = join(base, entry);
+    try {
+      return statSync(dir).isDirectory() && existsSync(join(dir, "SKILL.md"));
+    } catch {
+      return false;
+    }
+  }).length;
 }
 
 export async function skills(sub: string | undefined, rest: string[] = []): Promise<number> {
@@ -103,7 +111,8 @@ export async function skills(sub: string | undefined, rest: string[] = []): Prom
           const count = countSkillDirs(repo, root);
           if (count > 0) {
             foundMirrorSkills = true;
-            lines.push(c.dim(`  found ${count} skill(s) under ${root} (engine mirrors)`));
+            const label = SKILL_MIRRORS.includes(root) ? " (engine mirrors)" : "";
+            lines.push(c.dim(`  found ${count} skill(s) under ${root}${label}`));
           }
         }
         if (foundMirrorSkills) {
