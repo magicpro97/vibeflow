@@ -68,6 +68,10 @@ function captureConsole(): { output: () => string; restore: () => void } {
   };
 }
 
+function outputWithPosixSeparators(capture: { output: () => string }): string {
+  return capture.output().replace(/\\/g, "/");
+}
+
 describe("vf skills validate mirror-only repos", () => {
   test("mirror-only repo fails closed and points to --include-mirrors", async () => {
     const repo = tempRepo();
@@ -78,7 +82,7 @@ describe("vf skills validate mirror-only repos", () => {
     try {
       const rc = await skills("validate", []);
       expect(rc).toBe(1);
-      const output = capture.output();
+      const output = outputWithPosixSeparators(capture);
       expect(output).toContain(".vibeflow/skills");
       expect(output).toContain("found 1 skill(s) under .agents/skills");
       expect(output).toContain("vf skills validate --include-mirrors");
@@ -111,7 +115,7 @@ describe("vf skills validate mirror-only repos", () => {
     try {
       const rc = await skills("validate", []);
       expect(rc).toBe(1);
-      const output = capture.output();
+      const output = outputWithPosixSeparators(capture);
       expect(output).toContain(".vibeflow/skills");
       expect(output).toContain("add canonical skills under .vibeflow/skills/");
       expect(output).not.toContain("--include-mirrors");
@@ -129,7 +133,7 @@ describe("vf skills validate mirror-only repos", () => {
     try {
       const rc = await skills("validate", ["--include-mirrors"]);
       expect(rc).toBe(1);
-      const output = capture.output();
+      const output = outputWithPosixSeparators(capture);
       for (const root of [".vibeflow/skills", ".kiro/skills", ...SKILL_MIRRORS]) {
         expect(output).toContain(root);
       }
@@ -207,7 +211,18 @@ describe("vf skills validate mirror-only repos", () => {
   test("tolerates a broken mirror entry when counting skills", () => {
     const repo = tempRepo();
     mkdirSync(join(repo, ".agents", "skills"), { recursive: true });
-    symlinkSync(join(repo, "missing-target"), join(repo, ".agents", "skills", "dangling"));
+    const target = join(repo, "missing-target");
+    const link = join(repo, ".agents", "skills", "dangling");
+    if (process.platform === "win32") {
+      try {
+        symlinkSync(target, link);
+      } catch {
+        // Windows symlink creation may require elevation or Developer Mode.
+        return;
+      }
+    } else {
+      symlinkSync(target, link);
+    }
 
     expect(countSkillDirs(repo, ".agents/skills")).toBe(0);
   });
@@ -220,7 +235,7 @@ describe("vf skills validate mirror-only repos", () => {
     const capture = captureConsole();
     try {
       expect(await skills("validate", [])).toBe(1);
-      const output = capture.output();
+      const output = outputWithPosixSeparators(capture);
       expect(output).toContain("found 1 skill(s) under .kiro/skills");
       expect(output).toContain("vf skills validate --include-mirrors");
       const kiroLine = output.split("\n").find((line) => line.includes("under .kiro/skills"));
@@ -230,13 +245,19 @@ describe("vf skills validate mirror-only repos", () => {
     }
   });
 
-  test("help and docs document validate --include-mirrors", () => {
+  test("help and all doc mirrors document validate --include-mirrors", () => {
     const help = skillsCommandHelp();
     expect(help).toContain("validate [--include-mirrors]");
     expect(help).toContain("--include-mirrors also validates .kiro/skills");
-    for (const path of ["docs/SKILLS_SYSTEM.md", "landing/src/content/wiki/SKILLS_SYSTEM.md"]) {
-      const doc = readFileSync(join(REPO_ROOT, path), "utf8");
-      expect(doc).toContain("vf skills validate --include-mirrors");
+    for (const pair of [
+      ["docs/SKILLS_SYSTEM.md", "landing/src/content/wiki/SKILLS_SYSTEM.md"],
+      ["docs/COMMAND_REFERENCE.md", "landing/src/content/wiki/COMMAND_REFERENCE.md"],
+      ["docs/USER_GUIDE.md", "landing/src/content/wiki/USER_GUIDE.md"],
+    ]) {
+      for (const path of pair) {
+        const doc = readFileSync(join(REPO_ROOT, path), "utf8");
+        expect(doc).toContain("vf skills validate --include-mirrors");
+      }
     }
   });
 });
