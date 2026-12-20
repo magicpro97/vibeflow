@@ -490,6 +490,7 @@ vf skills search <term>    # rank local skills against a task term
 vf skills resolve          # derive NEEDS from scan + intake; satisfied vs must-acquire
 vf skills telemetry        # print aggregate skill-usage summary from local JSONL telemetry
 vf skills validate         # validate every canonical skill against the Anthropic standard
+vf skills validate --include-mirrors  # also validate .kiro/skills and engine mirror roots
 vf skills sync             # sync .vibeflow/skills → engine mirrors (default mode: pointer)
 vf skills sync --mode pointer|full   # pointer = stub SKILL.md pointing at canonical; full = copy
 vf skills sync --from-registry       # also mirror registry-pinned skills from the lock file

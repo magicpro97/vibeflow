@@ -339,8 +339,8 @@ export function validateSkillDir(
   return { ok: errors.length === 0, dir, name: name || undefined, errors, warnings };
 }
 
-const CANONICAL_SKILL_ROOTS = [join(CTX_DIR, "skills")];
-const MIRROR_SKILL_ROOTS = [...SKILL_MIRRORS];
+export const CANONICAL_SKILL_ROOTS = [join(CTX_DIR, "skills")];
+export const MIRROR_SKILL_ROOTS = [join(".kiro", "skills"), ...SKILL_MIRRORS];
 
 export interface SkillRootsValidationOptions {
   /** Include generated engine mirrors for an explicit parity diagnostic. */
@@ -360,7 +360,7 @@ export function validateSkillRoots(
 ): SkillRootsValidationResult {
   const skills: SkillValidationResult[] = [];
   const roots = options.includeMirrors
-    ? [...CANONICAL_SKILL_ROOTS, join(".kiro", "skills"), ...MIRROR_SKILL_ROOTS]
+    ? [...CANONICAL_SKILL_ROOTS, ...MIRROR_SKILL_ROOTS]
     : CANONICAL_SKILL_ROOTS;
   for (const root of roots) {
     const base = join(repo, root);
